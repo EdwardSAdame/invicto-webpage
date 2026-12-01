@@ -1,4 +1,5 @@
 import wixWindow from 'wix-window'; 
+import wixSeoFrontend from 'wix-seo-frontend';
 import { session } from 'wix-storage-frontend';
 import { RomaLayoutManager } from 'public/RomaLayoutManager';
 import { handleDocumentView } from 'public/services/documentViewer.js';
@@ -8,6 +9,7 @@ let layoutManager;
 
 const ACTIVE_VIEW_KEY = 'romaActiveView';
 const DOC_URL_KEY = 'romaDocUrl';
+const TITLE_SUFFIX = ' | Roma';
 
 // --- Safe Event Binding Helper ---
 // Prioritizes strict Wix Blocks API methods (e.g., onQuizStreamGroupStart) over generic .on() wrappers.
@@ -23,6 +25,24 @@ function bindWidgetEvent(widget, eventName, handler) {
 }
 
 $w.onReady(async function () {
+
+    // Capture the page's configured Wix SEO title before any dynamic updates
+    const defaultSeoTitle = (typeof wixSeoFrontend.title === 'string' && wixSeoFrontend.title.trim() !== '')
+        ? wixSeoFrontend.title.trim()
+        : 'Roma';
+    let lastAppliedTitle = defaultSeoTitle;
+
+    function applyDocumentTitle(rawTitle) {
+        const cleanTitle = (typeof rawTitle === 'string') ? rawTitle.trim() : '';
+        const nextTitle = cleanTitle ? `${cleanTitle}${TITLE_SUFFIX}` : defaultSeoTitle;
+
+        if (nextTitle === lastAppliedTitle) return;
+        lastAppliedTitle = nextTitle;
+
+        try {
+            Promise.resolve(wixSeoFrontend.setTitle(nextTitle)).catch(() => {});
+        } catch (e) {}
+    }
 
     const chatWidget = $w('#chatUi');
     const quizWidget = $w('#quizUi');
@@ -108,6 +128,12 @@ $w.onReady(async function () {
     }
 
     if (chatWidget) {
+        bindWidgetEvent(chatWidget, 'titleChange', (event) => {
+            const payload = event?.detail || event?.data || event || {};
+            const nextTitle = (typeof payload === 'string') ? payload : payload.title;
+            applyDocumentTitle(nextTitle);
+        });
+
         bindWidgetEvent(chatWidget, 'quizMode', () => {
             activateQuizView(); 
             if (quizWidget && typeof quizWidget.initQuizLoading === 'function') {
