@@ -13,7 +13,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
   }
 
   static get observedAttributes() {
-    return ['text', 'loading', 'animate', 'speed', 'stop', 'redacted'];
+    return ['text', 'loading', 'animate', 'speed', 'stop', 'redacted', 'color'];
   }
 
   get visibleText() {
@@ -198,6 +198,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     const isRedacted = redactedAttr && redactedAttr !== 'false';
 
     const speed = Math.max(1, parseInt(this.getAttribute('speed') || '12', 10));
+    const textColor = this.getAttribute('color') || 'var(--wst-color-text-body, #000)';
 
     // 1. DEFINE THE WIX THEME HTML
     let themeHtml = '';
@@ -226,7 +227,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
             min-width: 0;
             box-sizing: border-box;
             background: transparent;
-            color: var(--wst-color-text-body, #000);
+            color: ${textColor};
             font: var(--wst-font-style-body, 14px/1.4 'avenir-lt-w01_35-light1475496', sans-serif);
         }
 
@@ -315,7 +316,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
             border: none;
             border-radius: 6px;
             background: transparent;
-            color: #1f1f1f;
+            color: inherit;
             cursor: pointer;
             opacity: 0.85;
             transition: background-color 0.15s ease, opacity 0.15s ease;
@@ -353,7 +354,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
            0% { opacity: 0; filter: blur(4px); transform: translateY(3px); }
            100% { opacity: 1; filter: blur(0); transform: translateY(0); }
         }
-        i { color: #555; }
+        i { color: inherit; opacity: 0.8; }
       </style>
     `;
 
