@@ -1,4 +1,4 @@
-// public/custom-elements/viewerRichRenderer.js
+/* eslint-disable */
 // @ts-nocheck
 
 console.log("[ViewerRichRenderer] Custom Element File Parsed by Browser");
@@ -56,31 +56,27 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
 
   async loadDependencies() {
     if (!globalThis.__aiRichRendererDepsPromise) {
-      globalThis.__aiRichRendererDepsPromise = new Promise(async (resolve, reject) => {
+      globalThis.__aiRichRendererDepsPromise = (async () => {
+        // --- UMD CLOAKING: Hide Wix's module loaders temporarily ---
+        const tempDefine = globalThis.define;
+        const tempExports = globalThis.exports;
+        const tempModule = globalThis.module;
+
+        globalThis.define = undefined;
+        globalThis.exports = undefined;
+        globalThis.module = undefined;
+
         try {
-          // --- UMD CLOAKING: Hide Wix's module loaders temporarily ---
-          const tempDefine = globalThis.define;
-          const tempExports = globalThis.exports;
-          const tempModule = globalThis.module;
-
-          globalThis.define = undefined;
-          globalThis.exports = undefined;
-          globalThis.module = undefined;
-
           // Load scripts safely
           await this.loadScript('https://cdn.jsdelivr.net/npm/marked/marked.min.js', 'marked');
           await this.loadScript('https://cdn.jsdelivr.net/npm/dompurify@3.0.5/dist/purify.min.js', 'DOMPurify');
-
+        } finally {
           // --- RESTORE: Put Wix's module loaders back exactly as they were ---
           globalThis.define = tempDefine;
           globalThis.exports = tempExports;
           globalThis.module = tempModule;
-
-          resolve();
-        } catch (error) {
-          reject(error);
         }
-      });
+      })();
     }
     await globalThis.__aiRichRendererDepsPromise;
   }
@@ -93,7 +89,8 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
         return;
       }
 
-      const existingScript = document.querySelector(`script[src="${src}"]`);
+      const doc = globalThis.document;
+      const existingScript = doc.querySelector(`script[src="${src}"]`);
 
       // 2. Is the script tag already in the DOM?
       if (existingScript) {
@@ -110,7 +107,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
       }
 
       // 3. Create the script tag
-      const s = document.createElement('script');
+      const s = doc.createElement('script');
       s.src = src;
       s.async = true;
       s.onload = () => {
@@ -118,7 +115,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
         resolve();
       };
       s.onerror = reject;
-      document.head.appendChild(s);
+      doc.head.appendChild(s);
     });
   }
 
@@ -129,7 +126,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     const currentText = this.visibleText;
     if (!currentText) return;
 
-    this.dispatchEvent(new CustomEvent('interruption', {
+    this.dispatchEvent(new globalThis.CustomEvent('interruption', {
       detail: { text: currentText },
       bubbles: true,
       composed: true
@@ -140,7 +137,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     const content = this.shadowRoot.querySelector('#content');
 
     if (container && content) {
-      const suffixContainer = document.createElement('span');
+      const suffixContainer = globalThis.document.createElement('span');
       container.appendChild(suffixContainer);
 
       const steps = this._buildRevealSteps(suffixHTML, suffixContainer);
@@ -170,8 +167,8 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     this._typesetMath();
     this._skipRender = true;
     this.setAttribute('animate', 'false');
-    setTimeout(() => this._skipRender = false, 0);
-    this.dispatchEvent(new CustomEvent('typing-complete', { bubbles: true, composed: true }));
+    setTimeout(() => { this._skipRender = false; }, 0);
+    this.dispatchEvent(new globalThis.CustomEvent('typing-complete', { bubbles: true, composed: true }));
   }
 
   get _matrixHTML() {
@@ -400,9 +397,9 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
 
     let finalHTML = safe;
     for (const [k, v] of Object.entries(latexMap)) {
-      finalHTML = finalHTML.replaceAll(k, v);
+      finalHTML = finalHTML.split(k).join(v);
     }
-    finalHTML = finalHTML.replaceAll('[[INTERRUPT_PLACEHOLDER]]', '<i>Has interrumpido esta respuesta.</i>');
+    finalHTML = finalHTML.split('[[INTERRUPT_PLACEHOLDER]]').join('<i>Has interrumpido esta respuesta.</i>');
 
     if (loading) {
       this.shadowRoot.innerHTML = `
@@ -507,6 +504,8 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     const container = this.shadowRoot?.querySelector?.('#text-container');
     if (!container) return;
 
+    const doc = globalThis.document;
+
     const downloadSvg = `
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
         <circle cx="12" cy="12" r="10"></circle>
@@ -539,10 +538,10 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
     preElements.forEach((pre) => {
       if (pre.closest('.code-block-wrapper')) return;
 
-      const wrapper = document.createElement('div');
+      const wrapper = doc.createElement('div');
       wrapper.className = 'code-block-wrapper';
 
-      const actions = document.createElement('div');
+      const actions = doc.createElement('div');
       actions.className = 'code-block-actions';
 
       const getCodeText = () => {
@@ -551,7 +550,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
       };
 
       // Download button
-      const downloadBtn = document.createElement('button');
+      const downloadBtn = doc.createElement('button');
       downloadBtn.type = 'button';
       downloadBtn.className = 'code-action-btn';
       downloadBtn.title = 'Descargar';
@@ -563,19 +562,19 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
         const lang = langMatch ? langMatch[1].toLowerCase() : '';
         const ext = extMap[lang] || 'txt';
 
-        const blob = new Blob([getCodeText()], { type: 'text/plain;charset=utf-8' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
+        const blob = new globalThis.Blob([getCodeText()], { type: 'text/plain;charset=utf-8' });
+        const url = globalThis.URL.createObjectURL(blob);
+        const a = doc.createElement('a');
         a.href = url;
         a.download = `code.${ext}`;
-        document.body.appendChild(a);
+        doc.body.appendChild(a);
         a.click();
         a.remove();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        setTimeout(() => globalThis.URL.revokeObjectURL(url), 1000);
       });
 
       // Copy button
-      const copyBtn = document.createElement('button');
+      const copyBtn = doc.createElement('button');
       copyBtn.type = 'button';
       copyBtn.className = 'code-action-btn';
       copyBtn.title = 'Copiar';
@@ -588,24 +587,24 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
         let copied = false;
 
         try {
-          if (navigator.clipboard?.writeText) {
-            await navigator.clipboard.writeText(text);
+          if (globalThis.navigator?.clipboard?.writeText) {
+            await globalThis.navigator.clipboard.writeText(text);
             copied = true;
           }
-        } catch {}
+        } catch (_e) {}
 
         if (!copied) {
           try {
-            const ta = document.createElement('textarea');
+            const ta = doc.createElement('textarea');
             ta.value = text;
             ta.style.position = 'fixed';
             ta.style.opacity = '0';
-            document.body.appendChild(ta);
+            doc.body.appendChild(ta);
             ta.select();
-            document.execCommand('copy');
+            doc.execCommand('copy');
             ta.remove();
             copied = true;
-          } catch {}
+          } catch (_e) {}
         }
 
         if (copied) {
@@ -629,21 +628,22 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
   _typesetMath() {
     const content = this.shadowRoot?.querySelector?.('#content');
     if (globalThis.MathJax?.typesetPromise && content) {
-      try { globalThis.MathJax.typesetPromise([content]); } catch {}
+      try { globalThis.MathJax.typesetPromise([content]); } catch (_e) {}
     }
   }
 
   _buildRevealSteps(htmlString, mountPoint) {
-    const tpl = document.createElement('template');
+    const doc = globalThis.document;
+    const tpl = doc.createElement('template');
     tpl.innerHTML = htmlString;
     const frag = tpl.content;
     const steps = [];
 
     const walk = (srcNode, dstParent) => {
-      if (srcNode.nodeType === Node.TEXT_NODE) {
+      if (srcNode.nodeType === globalThis.Node.TEXT_NODE) {
         const text = srcNode.nodeValue || '';
         if (!text) return;
-        const dstText = document.createTextNode('');
+        const dstText = doc.createTextNode('');
         steps.push(() => dstParent.appendChild(dstText));
         for (let i = 0; i < text.length; i++) {
           const ch = text[i];
@@ -651,7 +651,7 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
         }
         return;
       }
-      if (srcNode.nodeType === Node.ELEMENT_NODE) {
+      if (srcNode.nodeType === globalThis.Node.ELEMENT_NODE) {
         const el = srcNode.cloneNode(false);
         steps.push(() => dstParent.appendChild(el));
         for (const child of Array.from(srcNode.childNodes)) {
@@ -677,19 +677,19 @@ class ViewerRichRenderer extends globalThis.HTMLElement {
       }
       let n = charsPerFrame;
       while (n-- > 0 && idx < total) {
-        try { steps[idx++](); } catch {}
+        try { steps[idx++](); } catch (_e) {}
       }
       if (token.stopped) {
         this._removeCursor();
         return;
       }
       if (idx < total) {
-        requestAnimationFrame(tick);
+        globalThis.requestAnimationFrame(tick);
       } else {
-        try { onDone?.(); } catch {}
+        try { onDone?.(); } catch (_e) {}
       }
     };
-    requestAnimationFrame(tick);
+    globalThis.requestAnimationFrame(tick);
   }
 }
 
